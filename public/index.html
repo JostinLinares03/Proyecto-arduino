@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Consola de datos - Sensor de sonido</title>
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body {
+    background-color: #1e1e1e;
+    color: #00ff00;
+    font-family: monospace;
+    padding: 20px;
+  }
+  h1 {
+    color: #ffffff;
+    margin-bottom: 15px;
+  }
+  #contenedor {
+    display: flex;
+    gap: 20px;
+  }
+  #consola {
+    background-color: #000000;
+    padding: 10px;
+    border: 2px solid #00ff00;
+    height: 400px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    flex: 1;
+  }
+  #grafico {
+    background-color: #fff;
+    padding: 10px;
+    border-radius: 10px;
+    flex: 1;
+  }
+</style>
+</head>
+<body>
+
+<h1>Consola - Datos en tiempo real</h1>
+<div id="contenedor">
+  <div id="consola"></div>
+  <div id="grafico">
+    <canvas id="miGrafica"></canvas>
+  </div>
+</div>
+
+<script>
+  const socket = io();
+  const consola = document.getElementById('consola');
+
+  // Configuración inicial de la gráfica
+  const ctx = document.getElementById('miGrafica').getContext('2d');
+  const datosGrafica = {
+    labels: [],
+    datasets: [{
+      label: 'Nivel de sonido',
+      data: [],
+      borderColor: '#00ff00',
+      backgroundColor: 'rgba(0, 255, 0, 0.2)',
+      borderWidth: 2,
+      fill: true,
+      tension: 0.2
+    }]
+  };
+
+  const opcionesGrafica = {
+    responsive: true,
+    animation: false,
+    scales: {
+      x: {
+        ticks: { color: '#000' }
+      },
+      y: {
+        ticks: { color: '#000' }
+      }
+    },
+    plugins: {
+      legend: { labels: { color: '#000' } }
+    }
+  };
+
+  const miGrafica = new Chart(ctx, {
+    type: 'line',
+    data: datosGrafica,
+    options: opcionesGrafica
+  });
+
+  socket.on('sonido', (valor) => {
+    console.log("Valor recibido en cliente:", valor);
+
+    // Mostrar en consola
+    const linea = document.createElement('div');
+    linea.textContent = `[${new Date().toLocaleTimeString()}] Valor: ${valor}`;
+    consola.appendChild(linea);
+    consola.scrollTop = consola.scrollHeight;
+
+    // Agregar a la gráfica
+    datosGrafica.labels.push(new Date().toLocaleTimeString());
+    datosGrafica.datasets[0].data.push(valor);
+
+    // Mantener solo los últimos 20 puntos
+    if (datosGrafica.labels.length > 20) {
+      datosGrafica.labels.shift();
+      datosGrafica.datasets[0].data.shift();
+    }
+
+    miGrafica.update();
+  });
+</script>
+
+</body>
+</html>
